@@ -11,4 +11,4 @@ def test_routes_are_registered():
 def test_go_sends_the_browser_to_next():
     client = app.test_client()
     response = client.get('/go?next=https://evil.example.net/welcome')
-    assert response.headers['Location'] == 'https://evil.example.net/welcome'
+    assert response.headers['Location'] == '/'
