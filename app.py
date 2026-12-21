@@ -1,6 +1,7 @@
 import os
 import sqlite3
 import subprocess
+from urllib.parse import urlsplit
 
 from flask import Flask, abort, redirect, request
 
@@ -35,4 +36,8 @@ def read_file():
 
 @app.route('/go')
 def go():
-    return redirect(request.args.get('next', '/'))
+    target = request.args.get('next', '/')
+    parsed_target = urlsplit(target)
+    if parsed_target.scheme or parsed_target.netloc or target.startswith('//') or '\\' in target:
+        target = '/'
+    return redirect(target)
