@@ -1,10 +1,18 @@
 import os
 import sqlite3
 import subprocess
+from urllib.parse import urlsplit
 
 from flask import Flask, abort, redirect, request
 
 app = Flask(__name__)
+
+
+def _items_named(name):
+    conn = sqlite3.connect('shop.db')
+    return conn.execute(
+        'SELECT id, name FROM items WHERE name = ?', (name,)
+    ).fetchall()
 
 
 @app.route('/ping')
@@ -17,8 +25,7 @@ def ping():
 @app.route('/item')
 def item():
     name = request.args.get('name', '')
-    conn = sqlite3.connect('shop.db')
-    rows = conn.execute(f"SELECT id, name FROM items WHERE name = '{name}'").fetchall()
+    rows = _items_named(name)
     return {'items': rows}
 
 
@@ -36,11 +43,20 @@ def read_file():
 @app.route('/item2')
 def item2():
     name = request.args.get('name', '')
-    conn = sqlite3.connect('shop.db')
-    rows = conn.execute(f"SELECT id, name FROM items WHERE name = '{name}'").fetchall()
+    rows = _items_named(name)
     return {'items': rows}
 
 
 @app.route('/go')
 def go():
-    return redirect(request.args.get('next', '/'))
+    destination = request.args.get('next', '/')
+    parsed = urlsplit(destination)
+    if (
+        parsed.scheme
+        or parsed.netloc
+        or not parsed.path.startswith('/')
+        or parsed.path.startswith('//')
+        or '\\' in destination
+    ):
+        abort(400)
+    return redirect(destination)
